@@ -29,7 +29,7 @@ memebot  🖼️  [meme]
 
 - **iMessage, no app.** [Photon](https://photon.codes) gives the bot a real iMessage number.
 - **Memes as a tool.** [Composio](https://composio.dev) Instant tools run Memelord with no account to connect, in one short file.
-- **Serverless.** Runs on Vercel with no always-on machine, and an optional Upstash store for usage limits.
+- **Serverless.** Runs on Vercel with no always-on machine.
 
 ## Quick start
 
@@ -50,7 +50,7 @@ Either way, finish the [setup](#setup) below.
 3. **Deploy** with `COMPOSIO_API_KEY`, `IMESSAGE_PROJECT_ID` and `IMESSAGE_PROJECT_SECRET`. Use any placeholder for `IMESSAGE_WEBHOOK_SECRET` for now.
 4. **Register the webhook** in Photon: `https://<your-project>.vercel.app/eve/v1/photon`. Use your production domain, not a per-deployment URL.
 5. **Set the real `IMESSAGE_WEBHOOK_SECRET`** from Photon and redeploy.
-6. **Add who can text it.** On Photon's shared numbers (Free and Pro), only people listed in the Photon dashboard under **Users** reach the bot, so add your own number first. A dedicated line (Business) needs no list: anyone can text it.
+6. **Add who can text it.** On Photon's free plan, only numbers listed in the Photon dashboard under **Users** reach the bot. Add your own number first.
 7. **Text the bot.** Its number is in the Photon dashboard.
 
 | Variable | Where to get it |
@@ -60,18 +60,9 @@ Either way, finish the [setup](#setup) below.
 | `IMESSAGE_PROJECT_SECRET` | [Photon dashboard](https://app.photon.codes/) → your project |
 | `IMESSAGE_WEBHOOK_SECRET` | Photon, after registering the webhook |
 
-### Usage limits
+### Usage limits (optional)
 
-Every meme is billed to you, so connect the optional Upstash Redis store if anyone but you can text the bot. The Deploy button and the CLI both offer it, and you can add it later under **Storage** in your Vercel project (then redeploy). Without a store there are no limits.
-
-| Variable | Default | Limits |
-| --- | --- | --- |
-| `MAX_MEMES_PER_PERSON_PER_DAY` | 10 | memes one person can make |
-| `MAX_MEMES_PER_DAY` | 500 | memes for everyone combined; `0` pauses the bot |
-| `MAX_MESSAGES_PER_PERSON_PER_DAY` | 50 | messages the bot answers per person |
-| `MAX_MESSAGES_PER_PERSON_PER_MINUTE` | 5 | messages the bot answers per person, in a burst |
-
-Days are UTC. Failed memes count, since they may still be billed. If the store is connected but unreachable, or a limit isn't a whole number, the bot stops replying rather than run without limits, and the reason is in the Vercel logs. The store keeps senders' phone numbers as counter keys, which expire within a few days.
+Every meme is billed to you. Connect an Upstash Redis store, offered by the Deploy button or later under **Storage** in your Vercel project (then redeploy), to limit it: 10 memes a day per person, 500 for everyone, and 50 messages a day per person (5 a minute). Change the numbers in [`lib/limits.ts`](lib/limits.ts). Without a store there are no limits; if a connected store is unreachable, the bot stops answering.
 
 No model key is needed: the LLM runs through Vercel AI Gateway.
 
@@ -148,7 +139,7 @@ Before opening a PR, make sure `pnpm test` and `pnpm typecheck` pass. If you cha
 
 ## Cost and safety
 
-- Every meme is billed to your Composio balance, whoever asks for it. On Photon's free plan only the users you add (up to 10) can text the bot; on a dedicated line anyone can, so connect [usage limits](#usage-limits) first.
+- Every meme is billed to your Composio balance, whoever asks for it. On a dedicated Photon line anyone can text the bot, so turn on [usage limits](#usage-limits-optional) first.
 - NSFW is always off, enforced in code. The bot won't make memes attacking appearance, race, gender, religion, disability or other sensitive traits, and roasts target what a friend does, never who they are.
 
 ## License

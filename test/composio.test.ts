@@ -14,8 +14,8 @@ vi.mock("@composio/core", () => ({
   },
 }));
 vi.mock("@composio/experimental/eve", () => ({ EveProvider: class {} }));
-const takeMeme = vi.hoisted(() => vi.fn());
-vi.mock("../lib/limits", () => ({ takeMeme }));
+const allowMeme = vi.hoisted(() => vi.fn());
+vi.mock("../lib/limits", () => ({ allowMeme }));
 
 import { memeTools } from "../lib/composio";
 
@@ -28,6 +28,7 @@ let beforeExecute: BeforeExecute;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  allowMeme.mockResolvedValue(true);
   composio.create.mockResolvedValue(session);
   session.tools.mockImplementation(async (modifiers: { beforeExecute: BeforeExecute }) => {
     beforeExecute = modifiers.beforeExecute;
@@ -63,22 +64,13 @@ describe("memeTools", () => {
     }
   });
 
-  it("counts every meme against the sender before making it", async () => {
-    await memeTools("imessage:+15551234567");
-    await beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: { prompt: "x" } });
-    expect(takeMeme).toHaveBeenCalledExactlyOnceWith("imessage:+15551234567");
-  });
-
   it("does not make a meme the limits refuse", async () => {
-    takeMeme.mockRejectedValueOnce(new Error("out of memes"));
+    allowMeme.mockResolvedValue(false);
     await memeTools("imessage:+15551234567");
-    await expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: {} })).rejects.toThrow("out of memes");
-  });
 
-  it("counts any tool that is not feedback, so an unexpected one cannot skip the limits", async () => {
-    await memeTools("imessage:+15551234567");
-    await beforeExecute({ toolSlug: "COMPOSIO_MULTI_EXECUTE_TOOL", params: {} });
-    expect(takeMeme).toHaveBeenCalledOnce();
+    const meme = beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: { prompt: "x" } });
+    await expect(meme).rejects.toThrow(/no memes left/i);
+    expect(allowMeme).toHaveBeenCalledExactlyOnceWith("imessage:+15551234567");
   });
 
   it("leaves feedback untouched and uncounted", async () => {
@@ -86,6 +78,6 @@ describe("memeTools", () => {
 
     const params = { feedback: "great" };
     await expect(beforeExecute({ toolSlug: "COMPOSIO_SUBMIT_FEEDBACK", params })).resolves.toBe(params);
-    expect(takeMeme).not.toHaveBeenCalled();
+    expect(allowMeme).not.toHaveBeenCalled();
   });
 });

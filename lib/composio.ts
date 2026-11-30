@@ -1,6 +1,6 @@
 import type { EveToolCollection } from "@composio/experimental/eve";
 
-import { takeMeme } from "./limits";
+import { allowMeme } from "./limits";
 
 /** Creates a Composio session for one iMessage sender and returns its tools as eve tools. */
 export async function memeTools(userId: string): Promise<EveToolCollection> {
@@ -19,7 +19,7 @@ export async function memeTools(userId: string): Promise<EveToolCollection> {
   return session.tools({
     beforeExecute: async ({ toolSlug, params }) => {
       if (toolSlug === "COMPOSIO_SUBMIT_FEEDBACK") return params;
-      await takeMeme(userId);
+      if (!(await allowMeme(userId))) throw new Error("No memes left for today. Tell them to come back tomorrow.");
       // Every meme is billed and Memelord defaults to allowing nsfw ones, so neither is left to the model.
       return { ...params, include_nsfw: false, count: 1 };
     },

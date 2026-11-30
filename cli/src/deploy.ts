@@ -100,14 +100,6 @@ export async function deploy(io: DeployIO, cwd = process.cwd()): Promise<DeployR
     );
   for (const [name, value] of Object.entries(env)) await setEnv(name, value);
 
-  const hasStore = await step(io, "Check for a usage limits store", "Check `npx --yes vercel@66 env ls production` works.", () =>
-    vercel.hasUsageStore(projectDir),
-  );
-  if (!hasStore) {
-    if (await io.confirm("Add an Upstash Redis store to limit how many memes people can make?")) await vercel.addUsageStore(projectDir);
-    else io.log("Deploying with no usage limits: anyone who can text the bot can spend your Composio balance.");
-  }
-
   const deployToProduction = (title: string) =>
     step(io, title, "See the build error with `npx --yes vercel@66 inspect <deployment-url> --logs` (the URL is in your Vercel dashboard).", () => vercel.deployToProduction(projectDir));
   const url = await deployToProduction("Deploy to production");
@@ -121,5 +113,6 @@ export async function deploy(io: DeployIO, cwd = process.cwd()): Promise<DeployR
 
   io.log(`Deployed: ${url}`);
   io.log("Add your phone number in the Photon dashboard under Users (the free plan only accepts listed numbers), then text your bot's number.");
+  io.log("Every meme is billed to you. To limit usage, add Upstash Redis under Storage in your Vercel project, then redeploy.");
   return { url };
 }

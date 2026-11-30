@@ -21,11 +21,6 @@ interface Options {
   teams?: { slug: string; name: string }[];
   repoExists?: boolean;
   acceptLogin?: boolean;
-  acceptLimits?: boolean;
-  /** `vercel env ls` output. */
-  envList?: string;
-  /** Adding the Upstash store fails. */
-  storeFails?: boolean;
   deployOutput?: string;
   inspectOutput?: string;
   /** The interactive login exits non-zero. */
@@ -39,7 +34,6 @@ function fakeIO(answers: Record<string, string>, options: Options = {}) {
   const logged: string[] = [];
   const steps: string[] = [];
   const selects: string[] = [];
-  const confirms: string[] = [];
   const loggedOut = new Set(options.loggedOut);
   let deployments = 0;
   const parse = (command: string, args: string[]) => {
@@ -66,14 +60,12 @@ function fakeIO(answers: Record<string, string>, options: Options = {}) {
         if (options.deployOutput) return options.deployOutput;
         return `https://memebot-${deployments}-abc.vercel.app\nAliased: https://memebot.vercel.app [2s]\n`;
       }
-      if (tool === "vercel" && rest[0] === "env" && rest[1] === "ls") return options.envList ?? "";
       if (tool === "vercel" && rest[0] === "inspect") return options.inspectOutput ?? "Aliases\n  ╶ https://memebot.vercel.app\n";
       return "";
     },
     async runInteractive(command, args) {
       const { tool, rest } = parse(command, args);
       calls.push({ tool, args: rest });
-      if (options.storeFails && rest[0] === "integration") throw new Error("exited with code 1.");
       if (options.loginFails) throw new Error(`${tool} exited with code 1.`);
       loggedOut.delete(tool);
     },
@@ -82,9 +74,8 @@ function fakeIO(answers: Record<string, string>, options: Options = {}) {
       const key = Object.keys(answers).find((name) => message.startsWith(name));
       return key ? answers[key] : "";
     },
-    async confirm(message) {
-      confirms.push(message);
-      return (message.includes("Upstash") ? options.acceptLimits : options.acceptLogin) ?? true;
+    async confirm() {
+      return options.acceptLogin ?? true;
     },
     async select(message, choices) {
       selects.push(message);
@@ -96,7 +87,7 @@ function fakeIO(answers: Record<string, string>, options: Options = {}) {
     },
     log: (message) => logged.push(message),
   };
-  return { io, calls, asked, logged, steps, selects, confirms };
+  return { io, calls, asked, logged, steps, selects };
 }
 
 const answers = {
@@ -107,45 +98,6 @@ const answers = {
 };
 
 const vercelCalls = (calls: Call[]) => calls.filter((call) => call.tool === "vercel");
-
-describe("usage limits", () => {
-  const addStore = (calls: Call[]) => vercelCalls(calls).findIndex((call) => call.args[0] === "integration");
-
-  it("adds an Upstash store to the chosen team's project before deploying", async () => {
-    const teams = [{ slug: "personal", name: "Personal" }, { slug: "acme", name: "Acme" }];
-    const { io, calls } = fakeIO(answers, { teams });
-    await deploy(io, "/work");
-
-    const store = vercelCalls(calls)[addStore(calls)];
-    expect(store.args).toEqual(
-      ["integration", "add", "upstash/upstash-kv", "--no-env-pull", "--cwd", "/work/memebot", "--scope", "acme"],
-    );
-    expect(addStore(calls)).toBeLessThan(vercelCalls(calls).findIndex((call) => call.args[0] === "deploy"));
-  });
-
-  it("is optional, and warns what declining means", async () => {
-    const { io, calls, logged } = fakeIO(answers, { acceptLimits: false });
-    await expect(deploy(io, "/work")).resolves.toEqual({ url: "https://memebot.vercel.app" });
-    expect(addStore(calls)).toBe(-1);
-    expect(logged.join("\n")).toContain("no usage limits");
-  });
-
-  it("does not ask again when a re-run finds the store connected", async () => {
-    const { io, calls, confirms } = fakeIO(answers, { envList: "KV_REST_API_URL  Encrypted  Production" });
-    await deploy(io, "/work");
-    expect(addStore(calls)).toBe(-1);
-    expect(confirms).toEqual([]);
-  });
-
-  it("stops before deploying an unlimited bot when the store the user asked for could not be added", async () => {
-    const { io, calls } = fakeIO(answers, { storeFails: true });
-    const message = await deploy(io, "/work").catch((error: Error) => error.message);
-    expect(message).toContain("Upstash");
-    expect(message).toContain("Storage");
-    expect(message).toContain("re-run `npx @composio/memebot deploy`");
-    expect(vercelCalls(calls).some((call) => call.args[0] === "deploy")).toBe(false);
-  });
-});
 
 describe("missing tools", () => {
   it.each([
@@ -312,7 +264,7 @@ describe("deploy", () => {
     const { io, calls, asked } = fakeIO(answers);
     await deploy(io, "/work");
     expect(asked).toEqual(expect.arrayContaining(["IMESSAGE_PROJECT_ID", "IMESSAGE_PROJECT_SECRET"]));
-    const envSet = calls.filter((call) => call.args[0] === "env" && call.args[1] === "add").map((call) => [call.args[2], call.input]);
+    const envSet = calls.filter((call) => call.args[0] === "env").map((call) => [call.args[2], call.input]);
     expect(envSet).toEqual([
       ["COMPOSIO_API_KEY", "ck_123"],
       ["IMESSAGE_PROJECT_ID", "proj_1"],
