@@ -168,7 +168,7 @@ describe("checkMessage", () => {
 describe("logging", () => {
   it.each([
     ["the sender's number in a failed command", 'ERR max requests limit exceeded, command was: ["evalsha","memebot:memes:+15551234567"]', "ERR max requests limit exceeded"],
-    ["the password in a rejected store URL", 'Expected URL to start with https. Received: "rediss://default:hunter2@redis.example". ', "Expected URL to start with https."],
+    ["a rejected store URL, which can hold a password", 'Expected URL to start with https. Received: "rediss://the-store-url". ', "Expected URL to start with https."],
   ])("leaves out %s", async (_, message, logged) => {
     store.failure = message;
     await takeMeme(SAM).catch(() => {});
