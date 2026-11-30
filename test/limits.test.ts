@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const store = vi.hoisted(() => ({ values: new Map<string, unknown>(), down: false, misconfigured: false, options: [] as object[] }));
+const store = vi.hoisted(() => ({ values: new Map<string, unknown>(), down: false, misconfigured: false, failure: "", options: [] as object[] }));
 
 // An in-memory Upstash: fixed windows count per prefix and identifier, like the real limiter.
 vi.mock("@upstash/redis", () => ({
   Redis: {
     fromEnv: () => {
+      if (store.failure) throw new Error(store.failure);
       if (store.misconfigured) throw new Error("invalid URL");
       return {
         async set(key: string, value: unknown, options: { nx?: boolean; ex: number }) {
@@ -51,9 +52,10 @@ beforeEach(() => {
   store.options.length = 0;
   store.down = false;
   store.misconfigured = false;
+  store.failure = "";
   vi.stubEnv("KV_REST_API_URL", "https://redis.example");
   vi.stubEnv("KV_REST_API_TOKEN", "token");
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockReset().mockImplementation(() => {});
 });
 
 describe("takeMeme", () => {
@@ -108,7 +110,7 @@ describe("takeMeme", () => {
   it.each(["lots", "-1", "1.5"])("makes no memes when a limit is set to %j", async (invalid) => {
     vi.stubEnv("MAX_MEMES_PER_DAY", invalid);
     await expect(takeMeme(SAM)).rejects.toThrow();
-    expect(console.error).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ message: expect.stringContaining("MAX_MEMES_PER_DAY") }));
+    expect(console.error).toHaveBeenCalledWith(expect.anything(), expect.stringContaining("MAX_MEMES_PER_DAY"));
   });
 
   it.each(["KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN"])("is not unlimited when only %s is set", async (name) => {
@@ -160,5 +162,17 @@ describe("checkMessage", () => {
     vi.stubEnv("KV_REST_API_URL", "");
     vi.stubEnv("KV_REST_API_TOKEN", "");
     expect(new Set(await times(80, () => send()))).toEqual(new Set(["allow"]));
+  });
+});
+
+describe("logging", () => {
+  it.each([
+    ["the sender's number in a failed command", 'ERR max requests limit exceeded, command was: ["evalsha","memebot:memes:+15551234567"]', "ERR max requests limit exceeded"],
+    ["the password in a rejected store URL", 'Expected URL to start with https. Received: "rediss://default:hunter2@redis.example". ', "Expected URL to start with https."],
+  ])("leaves out %s", async (_, message, logged) => {
+    store.failure = message;
+    await takeMeme(SAM).catch(() => {});
+    await send();
+    expect(vi.mocked(console.error).mock.calls.map((call) => call[1])).toEqual([logged, logged]);
   });
 });

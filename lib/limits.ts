@@ -16,8 +16,7 @@ export async function takeMeme(sender: string): Promise<void> {
   if (!limitsEnabled()) return;
 
   const refusal = await countMeme(sender).catch((error: unknown) => {
-    // Store errors can contain the sender's number, so they are logged and not shown to the model.
-    console.error("Could not check the meme limits", error);
+    console.error("Could not check the meme limits:", safeReason(error));
     return "The bot can't make memes right now. Tell them to try again later.";
   });
   if (refusal) throw new Error(refusal);
@@ -40,7 +39,7 @@ export async function checkMessage(sender: string, messageId: string): Promise<M
   try {
     return await countMessage(await connect(), sender, messageId);
   } catch (error) {
-    console.error("Could not check the message limits", error);
+    console.error("Could not check the message limits:", safeReason(error));
     return "drop";
   }
 }
@@ -84,4 +83,9 @@ function limitFromEnv(name: string, fallback: number): number {
   if (!value) return fallback;
   if (!/^\d+$/.test(value)) throw new Error(`${name} must be a whole number, 0 or more.`);
   return Number(value);
+}
+
+/** Upstash errors end with the command (and the sender's number) or the store URL (and its password). Drop both. */
+function safeReason(error: unknown): string {
+  return String(error instanceof Error ? error.message : error).split(/, command was:|Received:/)[0].trim();
 }
