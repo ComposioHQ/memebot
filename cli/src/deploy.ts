@@ -100,6 +100,14 @@ export async function deploy(io: DeployIO, cwd = process.cwd()): Promise<DeployR
     );
   for (const [name, value] of Object.entries(env)) await setEnv(name, value);
 
+  const hasStore = await step(io, "Check for a usage limits store", "Check `npx --yes vercel@66 env ls production` works.", () =>
+    vercel.hasUsageStore(projectDir),
+  );
+  if (!hasStore) {
+    if (await io.confirm("Add an Upstash Redis store to limit how many memes people can make?")) await vercel.addUsageStore(projectDir);
+    else io.log("Deploying with no usage limits: anyone who can text the bot can spend your Composio balance.");
+  }
+
   const deployToProduction = (title: string) =>
     step(io, title, "See the build error with `npx --yes vercel@66 inspect <deployment-url> --logs` (the URL is in your Vercel dashboard).", () => vercel.deployToProduction(projectDir));
   const url = await deployToProduction("Deploy to production");

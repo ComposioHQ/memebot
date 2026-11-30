@@ -1,5 +1,5 @@
 import { ensureLogin } from "./auth.js";
-import { FixableError } from "./errors.js";
+import { FixableError, RERUN } from "./errors.js";
 import type { DeployIO, RunOptions } from "./deploy.js";
 
 /** Runs through npx so a global Vercel CLI install is not required. The major is pinned so flags stay stable. */
@@ -41,6 +41,23 @@ export function vercelIn(io: DeployIO, scope?: string) {
 
     async setEnvVar(name: string, value: string, cwd: string): Promise<void> {
       await vercel(["env", "add", name, "--environment", "production", "--force", "--yes"], { cwd, input: value });
+    },
+
+    async hasUsageStore(cwd: string): Promise<boolean> {
+      return /\b(KV_REST_API_URL|UPSTASH_REDIS_REST_URL)\b/.test(await vercel(["env", "ls", "production"], { cwd }));
+    },
+
+    /** Adds an Upstash Redis store. Runs in the user's terminal, since Vercel may ask for a plan or to accept terms. */
+    async addUsageStore(cwd: string): Promise<void> {
+      const args = ["integration", "add", "upstash/upstash-kv", "--no-env-pull", "--cwd", cwd];
+      const [command, ...npxArgs] = npxVercel(...args, ...(scope ? ["--scope", scope] : []));
+      try {
+        await io.runInteractive(command, npxArgs);
+      } catch {
+        throw new Error(
+          `The Upstash store was not added.\nFix: Add Upstash Redis under your project's Storage tab in the Vercel dashboard, then re-run \`${RERUN}\`. To deploy without limits, re-run and answer no.`,
+        );
+      }
     },
 
     /** Deploys to production and resolves with the stable production domain, not the per-deployment URL. */

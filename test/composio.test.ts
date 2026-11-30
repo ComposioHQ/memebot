@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type BeforeExecute = (context: { toolSlug: string; params: Record<string, unknown> }) => Record<string, unknown>;
+type BeforeExecute = (context: { toolSlug: string; params: Record<string, unknown> }) => Promise<Record<string, unknown>>;
 
 const session = vi.hoisted(() => ({ update: vi.fn(), tools: vi.fn() }));
 const composio = vi.hoisted(() => ({ create: vi.fn(), options: undefined as unknown }));
@@ -14,11 +14,13 @@ vi.mock("@composio/core", () => ({
   },
 }));
 vi.mock("@composio/experimental/eve", () => ({ EveProvider: class {} }));
+const takeMeme = vi.hoisted(() => vi.fn());
+vi.mock("../lib/limits", () => ({ takeMeme }));
 
 import { memeTools } from "../lib/composio";
 
 const tools = {
-  MEMELORD_GENERATE_IMAGE_MEMES: { inputSchema: { type: "object", properties: { prompt: {}, include_nsfw: {} } } },
+  MEMELORD_GENERATE_IMAGE_MEMES: { inputSchema: { type: "object", properties: { prompt: {}, count: {}, include_nsfw: {} } } },
   COMPOSIO_SUBMIT_FEEDBACK: { inputSchema: { type: "object", properties: { feedback: {} } } },
 };
 
@@ -49,24 +51,41 @@ describe("memeTools", () => {
     expect(session.update).toHaveBeenCalledWith({ experimental: { submitFeedback: { enable: true } } });
   });
 
-  it("never allows nsfw memes", async () => {
+  it("makes one sfw meme per call, whatever the model asks for", async () => {
     await memeTools("imessage:+15551234567");
 
-    const params = { prompt: "x", include_nsfw: true };
-    expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).toEqual({
-      prompt: "x",
-      include_nsfw: false,
-    });
-    expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: { prompt: "x" } })).toEqual({
-      prompt: "x",
-      include_nsfw: false,
-    });
+    for (const params of [{ prompt: "x", include_nsfw: true, count: 10 }, { prompt: "x" }]) {
+      await expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).resolves.toEqual({
+        prompt: "x",
+        include_nsfw: false,
+        count: 1,
+      });
+    }
   });
 
-  it("leaves input untouched for tools without an nsfw option", async () => {
+  it("counts every meme against the sender before making it", async () => {
+    await memeTools("imessage:+15551234567");
+    await beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: { prompt: "x" } });
+    expect(takeMeme).toHaveBeenCalledExactlyOnceWith("imessage:+15551234567");
+  });
+
+  it("does not make a meme the limits refuse", async () => {
+    takeMeme.mockRejectedValueOnce(new Error("out of memes"));
+    await memeTools("imessage:+15551234567");
+    await expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: {} })).rejects.toThrow("out of memes");
+  });
+
+  it("counts any tool that is not feedback, so an unexpected one cannot skip the limits", async () => {
+    await memeTools("imessage:+15551234567");
+    await beforeExecute({ toolSlug: "COMPOSIO_MULTI_EXECUTE_TOOL", params: {} });
+    expect(takeMeme).toHaveBeenCalledOnce();
+  });
+
+  it("leaves feedback untouched and uncounted", async () => {
     await memeTools("imessage:+15551234567");
 
     const params = { feedback: "great" };
-    expect(beforeExecute({ toolSlug: "COMPOSIO_SUBMIT_FEEDBACK", params })).toBe(params);
+    await expect(beforeExecute({ toolSlug: "COMPOSIO_SUBMIT_FEEDBACK", params })).resolves.toBe(params);
+    expect(takeMeme).not.toHaveBeenCalled();
   });
 });

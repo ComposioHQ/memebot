@@ -6,16 +6,25 @@ import {
   type PhotonInboundResult,
 } from "eve/channels/photon";
 
+import { checkMessage } from "../../lib/limits";
 import { downloadMeme, memeImageMessage, memeImageUrl } from "../../lib/meme-image";
 
 type InboundMessage = Parameters<typeof defaultPhotonAuth>[0];
 
-export function onMessage(
-  _ctx: PhotonInboundMessageContext,
-  message: InboundMessage,
-): PhotonInboundResult {
-  if (message.author.isBot) return null;
-  return { auth: defaultPhotonAuth(message) };
+export async function onMessage(
+  ctx: PhotonInboundMessageContext,
+  message: InboundMessage & { id: string },
+): Promise<PhotonInboundResult> {
+  if (message.author.isBot || !ctx.thread.isDM) return null;
+
+  const verdict = await checkMessage(message.author.userId, message.id);
+  if (verdict === "allow") return { auth: defaultPhotonAuth(message) };
+  if (verdict === "notify") {
+    await ctx.thread
+      .post("You've hit today's message limit. Come back tomorrow for more memes!")
+      .catch((error: unknown) => console.error("Could not send the limit notice", error));
+  }
+  return null;
 }
 
 export default photonIMessageChannel({
