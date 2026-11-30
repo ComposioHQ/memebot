@@ -18,7 +18,7 @@ vi.mock("@composio/experimental/eve", () => ({ EveProvider: class {} }));
 import { memeTools } from "../lib/composio";
 
 const tools = {
-  MEMELORD_GENERATE_IMAGE_MEMES: { inputSchema: { type: "object", properties: { prompt: {}, include_nsfw: {} } } },
+  MEMELORD_GENERATE_IMAGE_MEMES: { inputSchema: { type: "object", properties: { prompt: {}, count: {}, include_nsfw: {} } } },
   COMPOSIO_SUBMIT_FEEDBACK: { inputSchema: { type: "object", properties: { feedback: {} } } },
 };
 
@@ -49,21 +49,19 @@ describe("memeTools", () => {
     expect(session.update).toHaveBeenCalledWith({ experimental: { submitFeedback: { enable: true } } });
   });
 
-  it("never allows nsfw memes", async () => {
+  it("makes one sfw meme per call, whatever the model asks for", async () => {
     await memeTools("imessage:+15551234567");
 
-    const params = { prompt: "x", include_nsfw: true };
-    expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).toEqual({
-      prompt: "x",
-      include_nsfw: false,
-    });
-    expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: { prompt: "x" } })).toEqual({
-      prompt: "x",
-      include_nsfw: false,
-    });
+    for (const params of [{ prompt: "x", include_nsfw: true, count: 10 }, { prompt: "x" }]) {
+      expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).toEqual({
+        prompt: "x",
+        include_nsfw: false,
+        count: 1,
+      });
+    }
   });
 
-  it("leaves input untouched for tools without an nsfw option", async () => {
+  it("leaves feedback untouched", async () => {
     await memeTools("imessage:+15551234567");
 
     const params = { feedback: "great" };
