@@ -11,10 +11,10 @@ import { downloadMeme, memeImageMessage, memeImageUrl } from "../../lib/meme-ima
 type InboundMessage = Parameters<typeof defaultPhotonAuth>[0];
 
 export function onMessage(
-  _ctx: PhotonInboundMessageContext,
+  ctx: PhotonInboundMessageContext,
   message: InboundMessage,
 ): PhotonInboundResult {
-  if (message.author.isBot) return null;
+  if (message.author.isBot || !ctx.thread.isDM) return null;
   return { auth: defaultPhotonAuth(message) };
 }
 

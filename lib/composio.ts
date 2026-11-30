@@ -14,12 +14,9 @@ export async function memeTools(userId: string): Promise<EveToolCollection> {
   });
   await session.update({ experimental: { submitFeedback: { enable: true } } });
 
-  // Memelord defaults `include_nsfw` to true, so force it off on every tool whose schema has it.
-  const tools: EveToolCollection = await session.tools({
-    beforeExecute: ({ toolSlug, params }) => {
-      const schema = tools[toolSlug]?.inputSchema as { properties?: object } | undefined;
-      return "include_nsfw" in (schema?.properties ?? {}) ? { ...params, include_nsfw: false } : params;
-    },
+  return session.tools({
+    // Every meme is billed and Memelord defaults to allowing nsfw ones, so neither is left to the model.
+    beforeExecute: ({ toolSlug, params }) =>
+      toolSlug === "COMPOSIO_SUBMIT_FEEDBACK" ? params : { ...params, include_nsfw: false, count: 1 },
   });
-  return tools;
 }

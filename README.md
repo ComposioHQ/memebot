@@ -28,7 +28,7 @@ memebot  🖼️  [meme]
 ```
 
 - **iMessage, no app.** [Photon](https://photon.codes) gives the bot a real iMessage number.
-- **Memes as a tool.** [Composio](https://composio.dev) Instant tools run Memelord with no account to connect, in one 25-line file.
+- **Memes as a tool.** [Composio](https://composio.dev) Instant tools run Memelord with no account to connect, in one short file.
 - **Serverless.** Runs on Vercel with no database and no always-on machine.
 
 ## Quick start
@@ -84,7 +84,7 @@ const session = await composio.create(userId, {
   tools: { memelord: ["MEMELORD_GENERATE_IMAGE_MEMES", "MEMELORD_GENERATE_CAPTION_MEME", "MEMELORD_GENERATE_AI_MEME"] },
   instant: { toolkits: { enable: ["memelord"] } }, // no account or connection needed
 });
-const tools = await session.tools({ beforeExecute }); // forces include_nsfw off
+const tools = await session.tools({ beforeExecute }); // one meme per call, nsfw off
 ```
 
 ## Project structure
@@ -129,6 +129,7 @@ Before opening a PR, make sure `pnpm test` and `pnpm typecheck` pass. If you cha
 
 - **The bot doesn't reply.** Check that your number is under **Users** in Photon, that `IMESSAGE_WEBHOOK_SECRET` matches the webhook, then check the Vercel logs.
 - **"Instant accounts are not enabled".** Turn on Instant tools in [Composio project settings](https://dashboard.composio.dev/~/project/settings/general).
+- **The bot ignores a group chat.** It only answers 1:1 conversations.
 - **You got an apology instead of a meme.** Memelord sometimes takes over 60 seconds, past Composio's SDK timeout. Try again.
 
 ## Cost and safety
