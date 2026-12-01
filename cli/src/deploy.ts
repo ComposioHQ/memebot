@@ -113,5 +113,6 @@ export async function deploy(io: DeployIO, cwd = process.cwd()): Promise<DeployR
 
   io.log(`Deployed: ${url}`);
   io.log("Add your phone number in the Photon dashboard under Users (the free plan only accepts listed numbers), then text your bot's number.");
+  io.log("Every meme is billed to you. To limit usage, add Upstash Redis under Storage in your Vercel project, then redeploy.");
   return { url };
 }

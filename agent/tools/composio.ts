@@ -1,7 +1,7 @@
 import { defineDynamic } from "eve/tools";
 import { memeTools } from "../../lib/composio";
 
-// Module-level, so each warm instance keeps one Composio session per sender; Photon's user cap bounds it.
+// Module-level, so each warm instance keeps one Composio session per sender until it is recycled.
 const toolsBySender = new Map<string, ReturnType<typeof memeTools>>();
 
 export default defineDynamic(async (ctx) => {

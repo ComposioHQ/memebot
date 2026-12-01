@@ -16,7 +16,7 @@
 An open source iMessage agent built with <a href="https://composio.dev">Composio</a> and <a href="https://photon.codes">Photon</a>, running on <a href="https://github.com/vercel/eve">Eve</a>.</p>
 
 <p align="center">
-  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FComposioHQ%2Fmemebot&amp;project-name=memebot&amp;repository-name=memebot&amp;env=COMPOSIO_API_KEY,IMESSAGE_PROJECT_ID,IMESSAGE_PROJECT_SECRET,IMESSAGE_WEBHOOK_SECRET&amp;envDescription=Get%20COMPOSIO_API_KEY%20at%20https%3A%2F%2Fdashboard.composio.dev%2F~%2Fproject%2Fapi-keys%20%28enable%20Instant%20tools%20for%20the%20project%20at%20https%3A%2F%2Fdashboard.composio.dev%2F~%2Fproject%2Fsettings%2Fgeneral%29.%20Create%20a%20free%20project%20at%20https%3A%2F%2Fapp.photon.codes%2F%20for%20IMESSAGE_PROJECT_ID%20and%20IMESSAGE_PROJECT_SECRET.%20Leave%20IMESSAGE_WEBHOOK_SECRET%20as%20a%20placeholder%20for%20now%3B%20after%20the%20first%20deploy%2C%20register%20the%20webhook%20in%20Photon%20and%20set%20the%20real%20value%20%28see%20README%20Setup%29.&amp;envLink=https%3A%2F%2Fgithub.com%2FComposioHQ%2Fmemebot%23setup"><img src="https://vercel.com/button" alt="Deploy with Vercel"></a>
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FComposioHQ%2Fmemebot&amp;project-name=memebot&amp;repository-name=memebot&amp;env=COMPOSIO_API_KEY,IMESSAGE_PROJECT_ID,IMESSAGE_PROJECT_SECRET,IMESSAGE_WEBHOOK_SECRET&amp;envDescription=Get%20COMPOSIO_API_KEY%20at%20https%3A%2F%2Fdashboard.composio.dev%2F~%2Fproject%2Fapi-keys%20%28enable%20Instant%20tools%20for%20the%20project%20at%20https%3A%2F%2Fdashboard.composio.dev%2F~%2Fproject%2Fsettings%2Fgeneral%29.%20Create%20a%20free%20project%20at%20https%3A%2F%2Fapp.photon.codes%2F%20for%20IMESSAGE_PROJECT_ID%20and%20IMESSAGE_PROJECT_SECRET.%20Leave%20IMESSAGE_WEBHOOK_SECRET%20as%20a%20placeholder%20for%20now%3B%20after%20the%20first%20deploy%2C%20register%20the%20webhook%20in%20Photon%20and%20set%20the%20real%20value%20%28see%20README%20Setup%29.&amp;envLink=https%3A%2F%2Fgithub.com%2FComposioHQ%2Fmemebot%23setup&amp;products=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D&amp;skippable-integrations=1"><img src="https://vercel.com/button" alt="Deploy with Vercel"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT license"></a>
 </p>
 
@@ -29,7 +29,7 @@ memebot  🖼️  [meme]
 
 - **iMessage, no app.** [Photon](https://photon.codes) gives the bot a real iMessage number.
 - **Memes as a tool.** [Composio](https://composio.dev) Instant tools run Memelord with no account to connect, in one short file.
-- **Serverless.** Runs on Vercel with no database and no always-on machine.
+- **Serverless.** Runs on Vercel with no always-on machine.
 
 ## Quick start
 
@@ -60,6 +60,10 @@ Either way, finish the [setup](#setup) below.
 | `IMESSAGE_PROJECT_SECRET` | [Photon dashboard](https://app.photon.codes/) → your project |
 | `IMESSAGE_WEBHOOK_SECRET` | Photon, after registering the webhook |
 
+### Usage limits (optional)
+
+Every meme is billed to you. Connect an Upstash Redis store, offered by the Deploy button or later under **Storage** in your Vercel project (then redeploy), to limit it: 10 memes a day per person, 500 for everyone, and 50 messages a day per person (5 a minute). Change the numbers in [`lib/limits.ts`](lib/limits.ts). Without a store there are no limits; if a connected store is unreachable, the bot stops answering.
+
 No model key is needed: the LLM runs through Vercel AI Gateway.
 
 ## How it works
@@ -84,7 +88,7 @@ const session = await composio.create(userId, {
   tools: { memelord: ["MEMELORD_GENERATE_IMAGE_MEMES", "MEMELORD_GENERATE_CAPTION_MEME", "MEMELORD_GENERATE_AI_MEME"] },
   instant: { toolkits: { enable: ["memelord"] } }, // no account or connection needed
 });
-const tools = await session.tools({ beforeExecute }); // one meme per call, nsfw off
+const tools = await session.tools({ beforeExecute }); // usage limits, one meme per call, nsfw off
 ```
 
 ## Project structure
@@ -97,6 +101,7 @@ agent/
   tools/composio.ts    one Composio session per sender
 lib/
   composio.ts          the Composio session and tools
+  limits.ts            optional usage limits (Upstash Redis)
   meme-image.ts        finds, downloads and packages the meme image
 evals/                 behavior tests against the real agent (Memelord stubbed)
 test/                  unit tests
@@ -134,7 +139,7 @@ Before opening a PR, make sure `pnpm test` and `pnpm typecheck` pass. If you cha
 
 ## Cost and safety
 
-- Every meme is billed to your Composio balance, for every user you add in Photon (up to 10 on the free plan).
+- Every meme is billed to your Composio balance, whoever asks for it. On a dedicated Photon line anyone can text the bot, so turn on [usage limits](#usage-limits-optional) first.
 - NSFW is always off, enforced in code. The bot won't make memes attacking appearance, race, gender, religion, disability or other sensitive traits, and roasts target what a friend does, never who they are.
 
 ## License
