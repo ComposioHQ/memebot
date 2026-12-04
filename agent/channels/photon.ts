@@ -6,15 +6,17 @@ import {
   type PhotonInboundResult,
 } from "eve/channels/photon";
 
+import { allowMessage } from "../../lib/limits";
 import { downloadMeme, memeImageMessage, memeImageUrl } from "../../lib/meme-image";
 
 type InboundMessage = Parameters<typeof defaultPhotonAuth>[0];
 
-export function onMessage(
+export async function onMessage(
   ctx: PhotonInboundMessageContext,
   message: InboundMessage,
-): PhotonInboundResult {
+): Promise<PhotonInboundResult> {
   if (message.author.isBot || !ctx.thread.isDM) return null;
+  if (!(await allowMessage(message.author.userId))) return null;
   return { auth: defaultPhotonAuth(message) };
 }
 

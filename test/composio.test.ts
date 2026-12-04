@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type BeforeExecute = (context: { toolSlug: string; params: Record<string, unknown> }) => Record<string, unknown>;
+type BeforeExecute = (context: { toolSlug: string; params: Record<string, unknown> }) => Promise<Record<string, unknown>>;
 
 const session = vi.hoisted(() => ({ update: vi.fn(), tools: vi.fn() }));
 const composio = vi.hoisted(() => ({ create: vi.fn(), options: undefined as unknown }));
@@ -14,6 +14,8 @@ vi.mock("@composio/core", () => ({
   },
 }));
 vi.mock("@composio/experimental/eve", () => ({ EveProvider: class {} }));
+const allowMeme = vi.hoisted(() => vi.fn());
+vi.mock("../lib/limits", () => ({ allowMeme }));
 
 import { memeTools } from "../lib/composio";
 
@@ -26,6 +28,7 @@ let beforeExecute: BeforeExecute;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  allowMeme.mockResolvedValue(true);
   composio.create.mockResolvedValue(session);
   session.tools.mockImplementation(async (modifiers: { beforeExecute: BeforeExecute }) => {
     beforeExecute = modifiers.beforeExecute;
@@ -53,7 +56,7 @@ describe("memeTools", () => {
     await memeTools("imessage:+15551234567");
 
     for (const params of [{ prompt: "x", include_nsfw: true, count: 10 }, { prompt: "x" }]) {
-      expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).toEqual({
+      await expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).resolves.toEqual({
         prompt: "x",
         include_nsfw: false,
         count: 1,
@@ -61,10 +64,20 @@ describe("memeTools", () => {
     }
   });
 
-  it("leaves feedback untouched", async () => {
+  it("does not make a meme the limits refuse", async () => {
+    allowMeme.mockResolvedValue(false);
+    await memeTools("imessage:+15551234567");
+
+    const meme = beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params: { prompt: "x" } });
+    await expect(meme).rejects.toThrow(/no memes left/i);
+    expect(allowMeme).toHaveBeenCalledExactlyOnceWith("imessage:+15551234567");
+  });
+
+  it("leaves feedback untouched and uncounted", async () => {
     await memeTools("imessage:+15551234567");
 
     const params = { feedback: "great" };
-    expect(beforeExecute({ toolSlug: "COMPOSIO_SUBMIT_FEEDBACK", params })).toBe(params);
+    await expect(beforeExecute({ toolSlug: "COMPOSIO_SUBMIT_FEEDBACK", params })).resolves.toBe(params);
+    expect(allowMeme).not.toHaveBeenCalled();
   });
 });
