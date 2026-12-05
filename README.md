@@ -28,7 +28,7 @@ memebot  🖼️  [meme]
 ```
 
 - **iMessage, no app.** [Photon](https://photon.codes) gives the bot a real iMessage number.
-- **Memes as a tool.** [Composio](https://composio.dev) Instant tools run Memelord with no account to connect, in one short file.
+- **Memes as a tool.** [Composio](https://composio.dev) Instant tools run Memelord, plus Exa web search, with no account to connect, in one short file.
 - **Serverless.** Runs on Vercel with no always-on machine.
 
 ## Quick start
@@ -69,13 +69,13 @@ No model key is needed: the LLM runs through Vercel AI Gateway.
 ## How it works
 
 ```text
-iMessage ──▶ Photon ──signed webhook──▶ Eve agent on Vercel ──▶ Composio Memelord (Instant)
+iMessage ──▶ Photon ──signed webhook──▶ Eve agent on Vercel ──▶ Composio Memelord + Exa (Instant)
    ▲                                          │
    └──────────── meme image ◀─────────────────┘
 ```
 
 1. Photon delivers your message to `/eve/v1/photon`; Eve checks the signature and ignores retries.
-2. The agent opens a Composio session for the sender (`imessage:<phone>`) with three Memelord image tools preloaded, and calls one.
+2. The agent opens a Composio session for the sender (`imessage:<phone>`) with three Memelord image tools and Exa search preloaded. It searches when the meme needs current info, then calls one meme tool.
 3. The bot downloads the meme and sends it back in the same thread.
 
 All of the Composio code, using its [Eve provider](https://docs.composio.dev/docs/providers/eve):
@@ -84,9 +84,12 @@ All of the Composio code, using its [Eve provider](https://docs.composio.dev/doc
 const composio = new Composio({ provider: new EveProvider() });
 const session = await composio.create(userId, {
   sessionPreset: "direct_tools", // preload the allowed tools; no search or auth
-  toolkits: ["memelord"],
-  tools: { memelord: ["MEMELORD_GENERATE_IMAGE_MEMES", "MEMELORD_GENERATE_CAPTION_MEME", "MEMELORD_GENERATE_AI_MEME"] },
-  instant: { toolkits: { enable: ["memelord"] } }, // no account or connection needed
+  toolkits: ["memelord", "exa"],
+  tools: {
+    memelord: ["MEMELORD_GENERATE_IMAGE_MEMES", "MEMELORD_GENERATE_CAPTION_MEME", "MEMELORD_GENERATE_AI_MEME"],
+    exa: ["EXA_SEARCH"],
+  },
+  instant: { toolkits: { enable: ["memelord", "exa"] } }, // no account or connection needed
 });
 const tools = await session.tools({ beforeExecute }); // usage limits, one meme per call
 ```
