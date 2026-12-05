@@ -96,7 +96,7 @@ const tools = await session.tools({ beforeExecute }); // usage limits, one meme 
 ```text
 agent/
   agent.ts             model (via Vercel AI Gateway)
-  instructions.md      the bot's prompt and safety rules
+  instructions.md      the bot's prompt and the few memes it won't make
   channels/photon.ts   iMessage channel; sends the meme image back
   tools/composio.ts    one Composio session per sender
 lib/
@@ -140,7 +140,7 @@ Before opening a PR, make sure `pnpm test` and `pnpm typecheck` pass. If you cha
 ## Cost and safety
 
 - Every meme is billed to your Composio balance, whoever asks for it. On a dedicated Photon line anyone can text the bot, so turn on [usage limits](#usage-limits-optional) first.
-- NSFW memes are allowed (Memelord's default). The bot won't make memes attacking appearance, race, gender, religion, disability or other sensitive traits, and roasts target what a friend does, never who they are.
+- NSFW memes are allowed (Memelord's default), and any topic is fair game, savage roasts included. The bot only refuses slurs or hate aimed at a group, sexual content about a real person, anything sexual involving minors, and threats or private info.
 
 ## License
 
