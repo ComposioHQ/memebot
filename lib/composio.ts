@@ -20,8 +20,8 @@ export async function memeTools(userId: string): Promise<EveToolCollection> {
     beforeExecute: async ({ toolSlug, params }) => {
       if (toolSlug === "COMPOSIO_SUBMIT_FEEDBACK") return params;
       if (!(await allowMeme(userId))) throw new Error("No memes left for today. Tell them to come back tomorrow.");
-      // Every meme is billed and Memelord defaults to allowing nsfw ones, so neither is left to the model.
-      return { ...params, include_nsfw: false, count: 1 };
+      // Every meme is billed, so the count is not left to the model.
+      return { ...params, count: 1 };
     },
   });
 }

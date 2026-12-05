@@ -52,16 +52,15 @@ describe("memeTools", () => {
     expect(session.update).toHaveBeenCalledWith({ experimental: { submitFeedback: { enable: true } } });
   });
 
-  it("makes one sfw meme per call, whatever the model asks for", async () => {
+  it("makes one meme per call, whatever the model asks for", async () => {
     await memeTools("imessage:+15551234567");
 
-    for (const params of [{ prompt: "x", include_nsfw: true, count: 10 }, { prompt: "x" }]) {
-      await expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).resolves.toEqual({
-        prompt: "x",
-        include_nsfw: false,
-        count: 1,
-      });
-    }
+    const params = { prompt: "x", include_nsfw: true, count: 10 };
+    await expect(beforeExecute({ toolSlug: "MEMELORD_GENERATE_IMAGE_MEMES", params })).resolves.toEqual({
+      prompt: "x",
+      include_nsfw: true,
+      count: 1,
+    });
   });
 
   it("does not make a meme the limits refuse", async () => {

@@ -88,7 +88,7 @@ const session = await composio.create(userId, {
   tools: { memelord: ["MEMELORD_GENERATE_IMAGE_MEMES", "MEMELORD_GENERATE_CAPTION_MEME", "MEMELORD_GENERATE_AI_MEME"] },
   instant: { toolkits: { enable: ["memelord"] } }, // no account or connection needed
 });
-const tools = await session.tools({ beforeExecute }); // usage limits, one meme per call, nsfw off
+const tools = await session.tools({ beforeExecute }); // usage limits, one meme per call
 ```
 
 ## Project structure
@@ -140,7 +140,7 @@ Before opening a PR, make sure `pnpm test` and `pnpm typecheck` pass. If you cha
 ## Cost and safety
 
 - Every meme is billed to your Composio balance, whoever asks for it. On a dedicated Photon line anyone can text the bot, so turn on [usage limits](#usage-limits-optional) first.
-- NSFW is always off, enforced in code. The bot won't make memes attacking appearance, race, gender, religion, disability or other sensitive traits, and roasts target what a friend does, never who they are.
+- NSFW memes are allowed (Memelord's default). The bot won't make memes attacking appearance, race, gender, religion, disability or other sensitive traits, and roasts target what a friend does, never who they are.
 
 ## License
 
