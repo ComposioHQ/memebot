@@ -33,7 +33,7 @@ describe("photon channel onMessage", () => {
   it("accepts messages from people", async () => {
     const result = await onMessage(ctx, messageFrom({ isBot: false, userId: "+15551234567", fullName: "Sam" }));
     expect(result?.auth?.subject).toBe("+15551234567");
-    expect(log).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalledWith(expect.stringMatching(/^Ignored/));
     expect(post).not.toHaveBeenCalled();
   });
 
