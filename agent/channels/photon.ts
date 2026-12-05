@@ -15,9 +15,16 @@ export async function onMessage(
   ctx: PhotonInboundMessageContext,
   message: InboundMessage,
 ): Promise<PhotonInboundResult> {
-  if (message.author.isBot || !ctx.thread.isDM) return null;
-  if (!(await allowMessage(message.author.userId))) return null;
+  if (message.author.isBot) return ignore("it came from a bot");
+  if (!ctx.thread.isDM) return ignore("it came from a group chat");
+  if (!(await allowMessage(message.author.userId))) return ignore("the sender is over the usage limits");
   return { auth: defaultPhotonAuth(message) };
+}
+
+/** Logs why a message gets no reply, without saying who sent it. */
+function ignore(reason: string): null {
+  console.log(`Ignored a message: ${reason}.`);
+  return null;
 }
 
 export default photonIMessageChannel({
