@@ -62,7 +62,7 @@ Either way, finish the [setup](#setup) below.
 
 ### Usage limits (optional)
 
-Every meme is billed to you. Connect an Upstash Redis store, offered by the Deploy button or later under **Storage** in your Vercel project (then redeploy), to limit it: 10 memes a day per person, 500 for everyone, and 50 messages a day per person (5 a minute). Change the numbers in [`lib/limits.ts`](lib/limits.ts). Without a store there are no limits; if a connected store is unreachable, the bot stops answering.
+Every meme is billed to you. Connect an Upstash Redis store, offered by the Deploy button or later under **Storage** in your Vercel project (then redeploy), to limit it: 10 memes a day per person, 500 for everyone, and 50 messages a day per person (5 a minute). Change the numbers in [`lib/limits.ts`](lib/limits.ts). Someone over a limit gets a short reply saying so. Without a store there are no limits; if a connected store is unreachable, everyone gets that reply.
 
 No model key is needed: the LLM runs through Vercel AI Gateway.
 

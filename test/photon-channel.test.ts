@@ -8,7 +8,8 @@ import { onMessage } from "../agent/channels/photon";
 type InboundMessage = Parameters<typeof onMessage>[1];
 
 const messageFrom = (author: object) => ({ author }) as InboundMessage;
-const inThread = (isDM: boolean) => ({ thread: { isDM } }) as Parameters<typeof onMessage>[0];
+const post = vi.fn();
+const inThread = (isDM: boolean) => ({ thread: { isDM, post } }) as unknown as Parameters<typeof onMessage>[0];
 const ctx = inThread(true);
 
 const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -33,12 +34,14 @@ describe("photon channel onMessage", () => {
     const result = await onMessage(ctx, messageFrom({ isBot: false, userId: "+15551234567", fullName: "Sam" }));
     expect(result?.auth?.subject).toBe("+15551234567");
     expect(log).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
   });
 
-  it("drops messages over the limits", async () => {
+  it("tells the sender when they're over the limits, then drops the message", async () => {
     allowMessage.mockResolvedValue(false);
     expect(await onMessage(ctx, messageFrom({ isBot: false, userId: "+15551234567" }))).toBeNull();
     expect(allowMessage).toHaveBeenCalledWith("+15551234567");
+    expect(post).toHaveBeenCalledExactlyOnceWith("You've hit the message limit for now. Try again later!");
     expect(log).toHaveBeenCalledWith("Ignored a message: the sender is over the usage limits.");
     expect(JSON.stringify(log.mock.calls)).not.toContain("5551234567");
   });
