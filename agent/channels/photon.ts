@@ -15,12 +15,14 @@ export async function onMessage(
   ctx: PhotonInboundMessageContext,
   message: InboundMessage,
 ): Promise<PhotonInboundResult> {
+  console.log("Received a message.");
   if (message.author.isBot) return ignore("it came from a bot");
   if (!ctx.thread.isDM) return ignore("it came from a group chat");
   if (!(await allowMessage(message.author.userId))) {
     await ctx.thread.post("You've hit the message limit for now. Try again later!");
     return ignore("the sender is over the usage limits");
   }
+  console.log("Accepted a message; starting a reply.");
   return { auth: defaultPhotonAuth(message) };
 }
 
