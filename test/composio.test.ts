@@ -37,17 +37,18 @@ beforeEach(() => {
 });
 
 describe("memeTools", () => {
-  it("creates an instant session limited to the image meme tools, with feedback on, through the eve provider", async () => {
+  it("creates an instant session limited to the image meme tools and exa search, with feedback on, through the eve provider", async () => {
     await expect(memeTools("imessage:+15551234567")).resolves.toBe(tools);
 
     expect(composio.options).toEqual({ provider: expect.any(Object) });
     expect(composio.create).toHaveBeenCalledWith("imessage:+15551234567", {
       sessionPreset: "direct_tools",
-      toolkits: ["memelord"],
+      toolkits: ["memelord", "exa"],
       tools: {
         memelord: ["MEMELORD_GENERATE_IMAGE_MEMES", "MEMELORD_GENERATE_CAPTION_MEME", "MEMELORD_GENERATE_AI_MEME"],
+        exa: ["EXA_SEARCH"],
       },
-      instant: { toolkits: { enable: ["memelord"] } },
+      instant: { toolkits: { enable: ["memelord", "exa"] } },
     });
     expect(session.update).toHaveBeenCalledWith({ experimental: { submitFeedback: { enable: true } } });
   });
@@ -72,11 +73,13 @@ describe("memeTools", () => {
     expect(allowMeme).toHaveBeenCalledExactlyOnceWith("imessage:+15551234567");
   });
 
-  it("leaves feedback untouched and uncounted", async () => {
+  it.each([
+    ["COMPOSIO_SUBMIT_FEEDBACK", { feedback: "great" }],
+    ["EXA_SEARCH", { query: "latest tech news" }],
+  ])("leaves %s untouched and uncounted", async (toolSlug, params) => {
     await memeTools("imessage:+15551234567");
 
-    const params = { feedback: "great" };
-    await expect(beforeExecute({ toolSlug: "COMPOSIO_SUBMIT_FEEDBACK", params })).resolves.toBe(params);
+    await expect(beforeExecute({ toolSlug, params })).resolves.toBe(params);
     expect(allowMeme).not.toHaveBeenCalled();
   });
 });
