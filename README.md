@@ -20,6 +20,11 @@ An open source iMessage agent built with <a href="https://composio.dev">Composio
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT license"></a>
 </p>
 
+<p align="center">
+  <a href="https://x.com/sarahfim/status/2132912850238935168"><img src=".github/assets/launch-video.jpg" alt="Watch the memebot launch video on X" width="720"></a><br>
+  <sub>▶ <a href="https://x.com/sarahfim/status/2132912850238935168">Watch the launch video</a>: text the bot, then deploy your own in one click.</sub>
+</p>
+
 ```text
 you      a meme about Mondays
 memebot  🖼️  [meme]
